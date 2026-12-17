@@ -1,0 +1,3987 @@
+
+<!DOCTYPE html>
+<html lang="id" translate="no">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<meta name="google" content="notranslate">
+
+<title>Irisan Bidang Kubus</title>
+
+
+<!-- =========================================
+     LIBRARY A-FRAME DAN AR.JS
+     ========================================= -->
+
+<script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+
+<script src="https://raw.githack.com/AR-js-org/AR.js/3.4.7/aframe/build/aframe-ar.js"></script>
+
+
+<!-- =========================================
+     CSS - DESAIN TAMPILAN
+     ========================================= -->
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #142536;
+    color: #172c40;
+    font: 13px system-ui, sans-serif;
+}
+
+a-scene {
+    position: fixed !important;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+header, #panel {
+    position: fixed;
+    z-index: 10;
+    left: 10px;
+    right: 10px;
+    max-width: 490px;
+    margin: auto;
+    padding: 12px;
+    background: rgba(255,255,255,.97);
+    border: 1px solid #dce5ea;
+    border-radius: 14px;
+    box-shadow: 0 3px 16px #0003;
+}
+
+header {
+    top: 10px;
+    pointer-events: none;
+}
+
+#panel {
+    bottom: 10px;
+    max-height: 49dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+h1 {
+    font-size: 17px;
+    margin: 0 0 4px;
+}
+
+p {
+    margin: 5px 0;
+    line-height: 1.4;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: 700;
+    padding: 5px 0;
+}
+
+fieldset {
+    border: 1px solid #d7e3eb;
+    border-radius: 9px;
+    margin: 8px 0;
+    padding: 8px;
+    min-width: 0;
+}
+
+legend {
+    font-weight: 700;
+    color: #155d67;
+}
+
+.point {
+    display: grid;
+    grid-template-columns: 23px 75px 1fr 39px;
+    align-items: center;
+    gap: 5px;
+    margin: 5px 0;
+}
+
+.point output {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+select, button {
+    font: inherit;
+    color: inherit;
+    background: white;
+    border: 1px solid #bacbd5;
+    border-radius: 7px;
+    padding: 7px;
+}
+
+input[type="range"] {
+    width: 100%;
+    min-width: 0;
+    accent-color: #087e78;
+}
+
+button {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+button.primary {
+    background: #087e78;
+    color: white;
+    border-color: #087e78;
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 7px 0;
+}
+
+.buttons button {
+    flex: 1 1 auto;
+}
+
+.small {
+    font-size: 12px;
+    color: #526575;
+}
+
+#status, #feedback, #answerText {
+    overflow-wrap: anywhere;
+}
+
+#feedback {
+    color: #155d67;
+    font-weight: 600;
+}
+
+#answerText {
+    color: #00745e;
+    font-weight: 700;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+}
+
+#sequence {
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+label.toggle {
+    display: block;
+    margin: 6px 0;
+}
+
+@media (min-width: 800px) {
+
+    header, #panel {
+        left: 16px;
+        right: auto;
+        width: 350px;
+    }
+
+    #panel {
+        bottom: 16px;
+        max-height: 70vh;
+    }
+
+    header {
+        top: 16px;
+    }
+
+}
+
+</style>
+
+
+<!-- =========================================
+     JAVASCRIPT - PROGRAM UTAMA
+     ========================================= -->
+
+<script>
+
+
+// ==========================================
+// 1. KOORDINAT TITIK SUDUT KUBUS
+// ==========================================
+
+const V = [
+
+    [-.5, -.5,  .5], // A
+    [ .5, -.5,  .5], // B
+    [ .5, -.5, -.5], // C
+    [-.5, -.5, -.5], // D
+
+    [-.5,  .5,  .5], // E
+    [ .5,  .5,  .5], // F
+    [ .5,  .5, -.5], // G
+    [-.5,  .5, -.5]  // H
+
+];
+
+
+// ==========================================
+// 2. MENENTUKAN 12 RUSUK KUBUS
+// ==========================================
+
+const E = [
+
+    [0,1], [1,2], [2,3], [3,0],
+
+    [4,5], [5,6], [6,7], [7,4],
+
+    [0,4], [1,5], [2,6], [3,7]
+
+];
+
+
+const NAMES = [
+
+    "AB", "BC", "CD", "DA",
+
+    "EF", "FG", "GH", "HE",
+
+    "AE", "BF", "CG", "DH"
+
+];
+
+
+// ==========================================
+// 3. OPERASI VEKTOR
+// ==========================================
+
+const add = (a,b) =>
+    a.map((x,i) => x+b[i]);
+
+const sub = (a,b) =>
+    a.map((x,i) => x-b[i]);
+
+const mul = (a,k) =>
+    a.map(x => x*k);
+
+const dot = (a,b) =>
+    a.reduce((s,x,i) => s+x*b[i],0);
+
+const len = a =>
+    Math.hypot(...a);
+
+const cross = (a,b) => [
+
+    a[1]*b[2] - a[2]*b[1],
+
+    a[2]*b[0] - a[0]*b[2],
+
+    a[0]*b[1] - a[1]*b[0]
+
+];
+
+const unit = a =>
+    mul(a,1/len(a));
+
+
+// ==========================================
+// 4. MENENTUKAN TITIK PADA RUSUK
+// ==========================================
+
+function pointOnEdge(e,t) {
+
+    const [i,j] = E[e];
+
+    return add(
+
+        V[i],
+
+        mul(
+            sub(V[j],V[i]),
+            t/100
+        )
+
+    );
+
+}
+
+
+// ==========================================
+// 5. MEMBENTUK BIDANG MELALUI P,Q,R
+// ==========================================
+
+function planeThrough(p,q,r) {
+
+    const c = cross(
+
+        sub(q,p),
+
+        sub(r,p)
+
+    );
+
+    if (len(c) < 1e-8) {
+
+        return null;
+
+    }
+
+    const n = unit(c);
+
+    return {
+
+        n,
+
+        d: dot(n,p)
+
+    };
+
+}
+
+
+// ==========================================
+// 6. MENGHITUNG TITIK POTONG BIDANG
+// ==========================================
+
+function section(n,d) {
+
+    const p = [];
+
+    const eps = 1e-8;
+
+
+    const push = x => {
+
+        if (
+            !p.some(
+                y => len(sub(x,y)) < eps
+            )
+        ) {
+
+            p.push(x);
+
+        }
+
+    };
+
+
+    for (const [i,j] of E) {
+
+        const a = V[i];
+
+        const b = V[j];
+
+        const f = dot(n,a)-d;
+
+        const g = dot(n,b)-d;
+
+
+        if (Math.abs(f) < eps) {
+
+            push(a);
+
+        }
+
+
+        if (Math.abs(g) < eps) {
+
+            push(b);
+
+        }
+
+
+        if (
+
+            (f < -eps && g > eps) ||
+
+            (f > eps && g < -eps)
+
+        ) {
+
+            push(
+
+                add(
+
+                    a,
+
+                    mul(
+                        sub(b,a),
+                        f/(f-g)
+                    )
+
+                )
+
+            );
+
+        }
+
+    }
+
+
+    if (p.length < 3) {
+
+        return p;
+
+    }
+
+
+    const c = mul(
+
+        p.reduce(add,[0,0,0]),
+
+        1/p.length
+
+    );
+
+
+    const u = unit(
+
+        cross(
+
+            n,
+
+            Math.abs(n[1]) > .9
+
+                ? [1,0,0]
+
+                : [0,1,0]
+
+        )
+
+    );
+
+
+    const w = cross(n,u);
+
+
+    return p.sort((a,b) =>
+
+        Math.atan2(
+
+            dot(sub(a,c),w),
+
+            dot(sub(a,c),u)
+
+        )
+
+        -
+
+        Math.atan2(
+
+            dot(sub(b,c),w),
+
+            dot(sub(b,c),u)
+
+        )
+
+    );
+
+}
+
+
+// ==========================================
+// 7. MENGIDENTIFIKASI BENTUK IRISAN
+// ==========================================
+
+function shape(p) {
+
+    if (p.length !== 4) {
+
+        return ({
+
+            3: "Segitiga",
+
+            5: "Segi lima",
+
+            6: "Segi enam"
+
+        })[p.length] || "Irisan";
+
+    }
+
+
+    const s = p.map(
+
+        (a,i) => sub(
+
+            p[(i+1)%4],
+
+            a
+
+        )
+
+    );
+
+
+    const l = s.map(len);
+
+
+    const right = s.every(
+
+        (a,i) => Math.abs(
+
+            dot(
+
+                unit(a),
+
+                unit(s[(i+1)%4])
+
+            )
+
+        ) < 1e-6
+
+    );
+
+
+    const equal = l.every(
+
+        a => Math.abs(a-l[0]) < 1e-6
+
+    );
+
+
+    return right && equal
+
+        ? "Persegi"
+
+        : right
+
+        ? "Persegi panjang"
+
+        : equal
+
+        ? "Belah ketupat"
+
+        : "Segi empat";
+
+}
+
+
+// ==========================================
+// 8. MEMERIKSA KONSTRUKSI SISWA
+// ==========================================
+
+function checkConstruction(
+
+    guess,
+
+    truth,
+
+    tol = .012
+
+) {
+
+    const ids = guess.map(g => {
+
+        let best = -1;
+
+        let dist = Infinity;
+
+
+        truth.forEach((p,i) => {
+
+            const d = len(sub(g,p));
+
+            if (d < dist) {
+
+                best = i;
+
+                dist = d;
+
+            }
+
+        });
+
+
+        return dist <= tol ? best : -1;
+
+    });
+
+
+    if (ids.includes(-1)) {
+
+        return "Ada titik yang bukan titik sudut irisan. Periksa kembali rusuk dan posisinya.";
+
+    }
+
+
+    if (new Set(ids).size !== ids.length) {
+
+        return "Ada titik sudut yang dipilih lebih dari sekali.";
+
+    }
+
+
+    if (ids.length !== truth.length) {
+
+        return "Titik yang dipilih sesuai, tetapi konstruksi belum lengkap.";
+
+    }
+
+
+    const m = truth.length;
+
+
+    const ordered = [1,-1].some(
+
+        dir => ids.every(
+
+            (v,i) =>
+
+                v === (ids[0]+dir*i+m)%m
+
+        )
+
+    );
+
+
+    return ordered
+
+        ? "Benar! Semua titik sudut dan urutan sisi sesuai (dalam toleransi 1,2% panjang rusuk)."
+
+        : "Titik sudut sudah sesuai, tetapi urutan sambungannya belum membentuk batas irisan.";
+
+}
+
+
+// ==========================================
+// 9. FITUR BARU: PEMBELAHAN BANGUN RUANG
+// ==========================================
+
+
+// Enam sisi kubus dengan orientasi keluar
+
+const FACES = [
+
+    [0,1,5,4],
+
+    [1,2,6,5],
+
+    [2,3,7,6],
+
+    [3,0,4,7],
+
+    [0,3,2,1],
+
+    [4,5,6,7]
+
+];
+
+
+// Empat diagonal ruang kubus
+
+const DIAGONALS = [
+
+    [0,6], // AG
+
+    [1,7], // BH
+
+    [2,4], // CE
+
+    [3,5]  // DF
+
+];
+
+
+const EPS = 1e-8;
+
+
+// ==========================================
+// 10. MEMERIKSA APAKAH KUBUS DAPAT DIBELAH
+// ==========================================
+
+function canSplit(plane) {
+
+    if (!plane) {
+
+        return false;
+
+    }
+
+
+    const f = V.map(
+
+        p => dot(plane.n,p)-plane.d
+
+    );
+
+
+    return (
+
+        Math.min(...f) < -EPS &&
+
+        Math.max(...f) > EPS
+
+    );
+
+}
+
+
+// ==========================================
+// 11. MEMBERSIHKAN POLIGON HASIL PEMOTONGAN
+// ==========================================
+
+function cleanPolygon(points) {
+
+    const result = [];
+
+
+    for (const p of points) {
+
+        if (
+
+            !result.length ||
+
+            len(
+
+                sub(p,result.at(-1))
+
+            ) > EPS
+
+        ) {
+
+            result.push(p);
+
+        }
+
+    }
+
+
+    if (
+
+        result.length > 1 &&
+
+        len(
+
+            sub(
+
+                result[0],
+
+                result.at(-1)
+
+            )
+
+        ) <= EPS
+
+    ) {
+
+        result.pop();
+
+    }
+
+
+    // Menghapus titik berlebih yang segaris
+
+    let changed = true;
+
+
+    while (changed && result.length >= 3) {
+
+        changed = false;
+
+
+        for (
+
+            let i=0;
+
+            i<result.length;
+
+            i++
+
+        ) {
+
+            const a = result[
+
+                (i+result.length-1)
+
+                % result.length
+
+            ];
+
+
+            const b = result[i];
+
+
+            const c = result[
+
+                (i+1)%result.length
+
+            ];
+
+
+            if (
+
+                len(
+
+                    cross(
+
+                        sub(b,a),
+
+                        sub(c,b)
+
+                    )
+
+                ) < 1e-12
+
+            ) {
+
+                result.splice(i,1);
+
+                changed = true;
+
+                break;
+
+            }
+
+        }
+
+    }
+
+
+    return result;
+
+}
+
+
+// ==========================================
+// 12. MEMOTONG SETIAP SISI KUBUS
+// ==========================================
+
+function clipFace(poly,plane,sign) {
+
+    const out = [];
+
+
+    for (
+
+        let i=0;
+
+        i<poly.length;
+
+        i++
+
+    ) {
+
+        const a = poly[i];
+
+        const b = poly[(i+1)%poly.length];
+
+
+        const f = sign * (
+
+            dot(plane.n,a)-plane.d
+
+        );
+
+
+        const g = sign * (
+
+            dot(plane.n,b)-plane.d
+
+        );
+
+
+        const insideA = f >= -EPS;
+
+        const insideB = g >= -EPS;
+
+
+        if (insideA) {
+
+            out.push(a);
+
+        }
+
+
+        if (insideA !== insideB) {
+
+            const t = Math.max(
+
+                0,
+
+                Math.min(1,f/(f-g))
+
+            );
+
+
+            out.push(
+
+                add(
+
+                    a,
+
+                    mul(sub(b,a),t)
+
+                )
+
+            );
+
+        }
+
+    }
+
+
+    return cleanPolygon(out);
+
+}
+
+
+// ==========================================
+// 13. MEMBENTUK DUA POTONGAN BANGUN RUANG
+// ==========================================
+
+function pieceFaces(plane,truth,sign) {
+
+    const faces = FACES.map(
+
+        f => clipFace(
+
+            f.map(i => V[i]),
+
+            plane,
+
+            sign
+
+        )
+
+    )
+
+    .filter(p => p.length >= 3)
+
+    .map(p => ({
+
+        p,
+
+        cap: false
+
+    }));
+
+
+    // Menambahkan permukaan hasil irisan
+
+    faces.push({
+
+        p: sign > 0
+
+            ? [...truth].reverse()
+
+            : [...truth],
+
+        cap: true
+
+    });
+
+
+    return faces;
+
+}
+
+
+// ==========================================
+// 14. MENENTUKAN DIAGONAL RUANG PADA BIDANG
+// ==========================================
+
+function containedDiagonals(plane) {
+
+    return plane
+
+        ? DIAGONALS.filter(
+
+            ([i,j]) => [i,j].every(
+
+                k => Math.abs(
+
+                    dot(plane.n,V[k])
+
+                    - plane.d
+
+                ) < EPS
+
+            )
+
+        )
+
+        : [];
+
+}
+
+
+// ==========================================
+// 15. PENGATURAN AWAL PROGRAM
+// ==========================================
+
+let viewMode = "whole";
+
+let gap = 0;
+
+let model;
+
+let ui;
+
+let guesses = [];
+
+let reveal = false;
+
+let preview = false;
+
+let serial = 1;
+
+
+// ==========================================
+// 16. MEMBUAT OBJEK AUGMENTED REALITY
+// ==========================================
+
+if (window.AFRAME) {
+
+AFRAME.registerComponent(
+
+    "cube-construction",
+
+{
+
+    init: function() {
+
+        const T = AFRAME.THREE;
+
+
+        this.g = new T.Group();
+
+        this.g.position.y = .52;
+
+
+        this.el.setObject3D(
+
+            "lab",
+
+            this.g
+
+        );
+
+
+
+        // Membuat rusuk kubus
+
+        this.rod = (a,b,r,color) => {
+
+            const x = new T.Vector3(...a);
+
+            const y = new T.Vector3(...b);
+
+
+            const v = y.clone().sub(x);
+
+
+            if (v.length() < 1e-9) {
+
+                return null;
+
+            }
+
+
+            const mesh = new T.Mesh(
+
+                new T.CylinderGeometry(
+
+                    r,
+
+                    r,
+
+                    v.length(),
+
+                    8
+
+                ),
+
+                new T.MeshBasicMaterial({
+
+                    color
+
+                })
+
+            );
+
+
+            mesh.position.copy(
+
+                x.clone()
+
+                 .add(y)
+
+                 .multiplyScalar(.5)
+
+            );
+
+
+            mesh.quaternion.setFromUnitVectors(
+
+                new T.Vector3(0,1,0),
+
+                v.normalize()
+
+            );
+
+
+            return mesh;
+
+        };
+
+
+
+        // Membuat titik berbentuk bola
+
+        this.ball = (p,color,r=.026) => {
+
+            const mesh = new T.Mesh(
+
+                new T.SphereGeometry(
+
+                    r,12,8
+
+                ),
+
+                new T.MeshBasicMaterial({
+
+                    color
+
+                })
+
+            );
+
+
+            mesh.position.set(...p);
+
+
+            return mesh;
+
+        };
+
+
+
+        // Membuat label nama titik
+
+        this.label = (
+
+            p,
+
+            text,
+
+            color,
+
+            size=.14
+
+        ) => {
+
+            const canvas =
+
+                document.createElement("canvas");
+
+
+            canvas.width = 128;
+
+            canvas.height = 128;
+
+
+            const ctx =
+
+                canvas.getContext("2d");
+
+
+            ctx.fillStyle = "white";
+
+
+            ctx.beginPath();
+
+            ctx.arc(
+
+                64,64,53,0,Math.PI*2
+
+            );
+
+            ctx.fill();
+
+
+            ctx.strokeStyle = color;
+
+            ctx.lineWidth = 6;
+
+            ctx.stroke();
+
+
+            ctx.fillStyle = color;
+
+
+            ctx.font = "bold " +
+
+                (
+
+                    text.length > 2 ? 40 :
+
+                    text.length > 1 ? 48 :
+
+                    65
+
+                )
+
+                + "px Arial";
+
+
+            ctx.textAlign = "center";
+
+            ctx.textBaseline = "middle";
+
+
+            ctx.fillText(text,64,66);
+
+
+            const sprite = new T.Sprite(
+
+                new T.SpriteMaterial({
+
+                    map:
+
+                        new T.CanvasTexture(canvas),
+
+                    transparent: true,
+
+                    depthTest: false,
+
+                    depthWrite: false
+
+                })
+
+            );
+
+
+            sprite.position.set(...p);
+
+
+            sprite.scale.set(
+
+                size,size,size
+
+            );
+
+
+            sprite.renderOrder = 10;
+
+
+            return sprite;
+
+        };
+
+
+
+        // Membuat kubus utuh
+
+        this.original = new T.Group();
+
+
+        this.g.add(this.original);
+
+
+        for (const [i,j] of E) {
+
+            this.original.add(
+
+                this.rod(
+
+                    V[i],
+
+                    V[j],
+
+                    .008,
+
+                    0x1675d1
+
+                )
+
+            );
+
+        }
+
+
+
+        // Menampilkan nama titik A-H
+
+        this.labels = new T.Group();
+
+
+        this.original.add(this.labels);
+
+
+        V.forEach((p,i) => {
+
+            this.original.add(
+
+                this.ball(
+
+                    p,
+
+                    0x123e72,
+
+                    .017
+
+                )
+
+            );
+
+
+            this.labels.add(
+
+                this.label(
+
+                    mul(p,1.16),
+
+                    "ABCDEFGH"[i],
+
+                    "#123e72"
+
+                )
+
+            );
+
+        });
+
+
+
+        // Grup objek konstruksi
+
+        this.dynamic = new T.Group();
+
+        this.g.add(this.dynamic);
+
+
+
+        // Grup dua bagian kubus
+
+        this.parts = new T.Group();
+
+        this.g.add(this.parts);
+
+
+        model = this;
+
+
+        redraw();
+
+    },
+
+
+    // ======================================
+    // 17. MEMBERSIHKAN POTONGAN SEBELUMNYA
+    // ======================================
+
+    clearParts: function() {
+
+        while (this.parts.children.length) {
+
+            const obj = this.parts.children[0];
+
+
+            this.parts.remove(obj);
+
+
+            obj.traverse(o => {
+
+                if (o.geometry) {
+
+                    o.geometry.dispose();
+
+                }
+
+
+                if (o.material) {
+
+                    if (o.material.map) {
+
+                        o.material.map.dispose();
+
+                    }
+
+
+                    o.material.dispose();
+
+                }
+
+            });
+
+        }
+
+    },
+
+
+    // ======================================
+    // 18. MEMBUAT PERMUKAAN POLIGON
+    // ======================================
+
+    polygon: function(points,color,opacity) {
+
+        const T = AFRAME.THREE;
+
+
+        const flat = [];
+
+
+        for (
+
+            let i=1;
+
+            i<points.length-1;
+
+            i++
+
+        ) {
+
+            flat.push(
+
+                ...points[0],
+
+                ...points[i],
+
+                ...points[i+1]
+
+            );
+
+        }
+
+
+        const geometry =
+
+            new T.BufferGeometry();
+
+
+        geometry.setAttribute(
+
+            "position",
+
+            new T.Float32BufferAttribute(
+
+                flat,3
+
+            )
+
+        );
+
+
+        geometry.computeVertexNormals();
+
+
+        return new T.Mesh(
+
+            geometry,
+
+            new T.MeshBasicMaterial({
+
+                color,
+
+                side: T.DoubleSide,
+
+                transparent: opacity < 1,
+
+                opacity,
+
+                depthWrite: opacity === 1
+
+            })
+
+        );
+
+    },
+
+
+    // ======================================
+    // 19. MENAMPILKAN DIAGONAL RUANG
+    // ======================================
+
+    addDiagonal: function(group,plane) {
+
+        if (!$("diagonal").checked) {
+
+            return;
+
+        }
+
+
+        for (
+
+            const [i,j]
+
+            of containedDiagonals(plane)
+
+        ) {
+
+            const rod = this.rod(
+
+                V[i],
+
+                V[j],
+
+                .012,
+
+                0xe47516
+
+            );
+
+
+            if (rod) {
+
+                rod.renderOrder = 4;
+
+                group.add(rod);
+
+            }
+
+        }
+
+    },
+
+
+    // ======================================
+    // 20. MENAMPILKAN DUA POTONGAN KUBUS
+    // ======================================
+
+    renderPieces: function(plane,truth) {
+
+        const T = AFRAME.THREE;
+
+
+        // Mode hanya menampilkan hasil irisan
+
+        if (viewMode === "isolate") {
+
+            const face = this.polygon(
+
+                truth,
+
+                0x00ad91,
+
+                .88
+
+            );
+
+
+            this.parts.add(face);
+
+
+            truth.forEach((p,i) => {
+
+                const rod = this.rod(
+
+                    p,
+
+                    truth[(i+1)%truth.length],
+
+                    .013,
+
+                    0x00745e
+
+                );
+
+
+                if (rod) {
+
+                    this.parts.add(rod);
+
+                }
+
+
+                this.parts.add(
+
+                    this.ball(
+
+                        p,
+
+                        0x00745e,
+
+                        .022
+
+                    )
+
+                );
+
+            });
+
+
+            this.addDiagonal(
+
+                this.parts,
+
+                plane
+
+            );
+
+
+            return;
+
+        }
+
+
+
+        // Membentuk potongan pertama dan kedua
+
+        for (const sign of [-1,1]) {
+
+            const group = new T.Group();
+
+
+            group.userData.sign = sign;
+
+
+            this.parts.add(group);
+
+
+            const seen = [];
+
+
+            for (
+
+                const f
+
+                of pieceFaces(plane,truth,sign)
+
+            ) {
+
+
+                // Permukaan luar berwarna biru
+                // Permukaan irisan berwarna hijau
+
+                const mesh = this.polygon(
+
+                    f.p,
+
+                    f.cap
+
+                        ? 0x00ad91
+
+                        : sign < 0
+
+                        ? 0x7ab5e8
+
+                        : 0xb6dafa,
+
+                    f.cap
+
+                        ? 1
+
+                        : .27
+
+                );
+
+
+                mesh.renderOrder = f.cap ? 0 : 2;
+
+
+                group.add(mesh);
+
+
+
+                // Membentuk rusuk setiap potongan
+
+                for (
+
+                    let i=0;
+
+                    i<f.p.length;
+
+                    i++
+
+                ) {
+
+                    const a = f.p[i];
+
+                    const b = f.p[
+
+                        (i+1)%f.p.length
+
+                    ];
+
+
+                    if (
+
+                        seen.some(([x,y]) =>
+
+                            (
+
+                                len(sub(x,a)) < EPS &&
+
+                                len(sub(y,b)) < EPS
+
+                            )
+
+                            ||
+
+                            (
+
+                                len(sub(x,b)) < EPS &&
+
+                                len(sub(y,a)) < EPS
+
+                            )
+
+                        )
+
+                    ) {
+
+                        continue;
+
+                    }
+
+
+                    seen.push([a,b]);
+
+
+                    const onCut = [a,b].every(
+
+                        p => Math.abs(
+
+                            dot(plane.n,p)
+
+                            - plane.d
+
+                        ) < EPS
+
+                    );
+
+
+                    const rod = this.rod(
+
+                        a,
+
+                        b,
+
+                        onCut ? .012 : .008,
+
+                        onCut
+
+                            ? 0x00745e
+
+                            : 0x1675d1
+
+                    );
+
+
+                    if (rod) {
+
+                        group.add(rod);
+
+                    }
+
+                }
+
+            }
+
+
+
+            // Menampilkan label pada potongan
+
+            if (ui.labels.checked) {
+
+                V.forEach((p,i) => {
+
+                    if (
+
+                        sign*(
+
+                            dot(plane.n,p)
+
+                            - plane.d
+
+                        ) >= -EPS
+
+                    ) {
+
+                        group.add(
+
+                            this.label(
+
+                                add(
+
+                                    p,
+
+                                    mul(p,.12)
+
+                                ),
+
+                                "ABCDEFGH"[i],
+
+                                "#123e72",
+
+                                .12
+
+                            )
+
+                        );
+
+                    }
+
+                });
+
+            }
+
+
+            this.addDiagonal(
+
+                group,
+
+                plane
+
+            );
+
+        }
+
+
+        this.movePieces(plane);
+
+    },
+
+
+    // ======================================
+    // 21. MENGATUR JARAK PEMISAHAN
+    // ======================================
+
+    movePieces: function(plane) {
+
+        if (
+
+            viewMode !== "split" ||
+
+            !plane
+
+        ) {
+
+            return;
+
+        }
+
+
+        // Kedua potongan bergerak berlawanan
+        // arah secara tegak lurus bidang irisan.
+
+        for (const group of this.parts.children) {
+
+            group.position.set(
+
+                ...mul(
+
+                    plane.n,
+
+                    group.userData.sign
+
+                    * gap/100
+
+                    * .4
+
+                )
+
+            );
+
+        }
+
+    },
+
+
+    // ======================================
+    // 22. MEMPERBARUI VISUALISASI AR
+    // ======================================
+
+    renderLab: function(
+
+        known,
+
+        plane,
+
+        truth
+
+    ) {
+
+        const T = AFRAME.THREE;
+
+
+        this.labels.visible =
+
+            ui.labels.checked;
+
+
+
+        // Membersihkan visualisasi sebelumnya
+
+        while (this.dynamic.children.length) {
+
+            const o = this.dynamic.children[0];
+
+
+            this.dynamic.remove(o);
+
+
+            if (o.geometry) {
+
+                o.geometry.dispose();
+
+            }
+
+
+            if (o.material) {
+
+                if (o.material.map) {
+
+                    o.material.map.dispose();
+
+                }
+
+
+                o.material.dispose();
+
+            }
+
+        }
+
+
+        this.clearParts();
+
+
+        const alternate =
+
+            reveal &&
+
+            !!plane &&
+
+            truth.length >= 3 &&
+
+            viewMode !== "whole";
+
+
+        this.original.visible = !alternate;
+
+        this.dynamic.visible = !alternate;
+
+
+
+        // Mode pemisahan atau isolasi
+
+        if (alternate) {
+
+            this.renderPieces(
+
+                plane,
+
+                truth
+
+            );
+
+
+            return;
+
+        }
+
+
+
+        // Mode kubus utuh
+
+        const g = this.dynamic;
+
+
+        if (reveal && plane) {
+
+            this.addDiagonal(g,plane);
+
+        }
+
+
+        const mark = (
+
+            p,
+
+            name,
+
+            color,
+
+            hex
+
+        ) => {
+
+            g.add(
+
+                this.ball(p,hex)
+
+            );
+
+
+            const q = add(
+
+                p,
+
+                [0,.065,.045]
+
+            );
+
+
+            g.add(
+
+                this.label(
+
+                    q,
+
+                    name,
+
+                    color,
+
+                    .13
+
+                )
+
+            );
+
+        };
+
+
+
+        // Menampilkan P,Q,R
+
+        known.forEach((p,i) => {
+
+            mark(
+
+                p,
+
+                "PQR"[i],
+
+                "#9a4100",
+
+                0xf28b24
+
+            );
+
+        });
+
+
+
+        // Menampilkan bidang bantu
+
+        if (plane && preview) {
+
+            const mesh = new T.Mesh(
+
+                new T.PlaneGeometry(
+
+                    1.7,1.7
+
+                ),
+
+                new T.MeshBasicMaterial({
+
+                    color: 0xffb546,
+
+                    transparent: true,
+
+                    opacity: .18,
+
+                    side: T.DoubleSide,
+
+                    depthWrite: false
+
+                })
+
+            );
+
+
+            mesh.position.set(
+
+                ...mul(
+
+                    plane.n,
+
+                    plane.d
+
+                )
+
+            );
+
+
+            mesh.quaternion.setFromUnitVectors(
+
+                new T.Vector3(0,0,1),
+
+                new T.Vector3(...plane.n)
+
+            );
+
+
+            mesh.renderOrder = 1;
+
+
+            g.add(mesh);
+
+        }
+
+
+
+        // Menampilkan konstruksi siswa
+
+        guesses.forEach((item,i) => {
+
+            if (!item.known) {
+
+                mark(
+
+                    item.p,
+
+                    item.name.split(" ")[0],
+
+                    "#a01991",
+
+                    0xc13aac
+
+                );
+
+            }
+
+
+            if (i > 0) {
+
+                const rod = this.rod(
+
+                    guesses[i-1].p,
+
+                    item.p,
+
+                    .012,
+
+                    0xb22eaa
+
+                );
+
+
+                if (rod) {
+
+                    g.add(rod);
+
+                }
+
+            }
+
+        });
+
+
+
+        // Menghubungkan titik awal dan akhir
+
+        if (guesses.length >= 3) {
+
+            const rod = this.rod(
+
+                guesses.at(-1).p,
+
+                guesses[0].p,
+
+                .012,
+
+                0xb22eaa
+
+            );
+
+
+            if (rod) {
+
+                g.add(rod);
+
+            }
+
+        }
+
+
+
+        // Menampilkan jawaban irisan
+
+        if (reveal && truth.length >= 3) {
+
+            const flat = [];
+
+
+            for (
+
+                let i=1;
+
+                i<truth.length-1;
+
+                i++
+
+            ) {
+
+                flat.push(
+
+                    ...truth[0],
+
+                    ...truth[i],
+
+                    ...truth[i+1]
+
+                );
+
+            }
+
+
+            const geometry =
+
+                new T.BufferGeometry();
+
+
+            geometry.setAttribute(
+
+                "position",
+
+                new T.Float32BufferAttribute(
+
+                    flat,3
+
+                )
+
+            );
+
+
+            geometry.computeVertexNormals();
+
+
+            const face = new T.Mesh(
+
+                geometry,
+
+                new T.MeshBasicMaterial({
+
+                    color: 0x00b494,
+
+                    transparent: true,
+
+                    opacity: .48,
+
+                    side: T.DoubleSide,
+
+                    depthWrite: false
+
+                })
+
+            );
+
+
+            face.renderOrder = 2;
+
+
+            g.add(face);
+
+
+
+            truth.forEach((p,i) => {
+
+                g.add(
+
+                    this.ball(
+
+                        p,
+
+                        0x008c73,
+
+                        .023
+
+                    )
+
+                );
+
+
+                const rod = this.rod(
+
+                    p,
+
+                    truth[(i+1)%truth.length],
+
+                    .017,
+
+                    0x00745e
+
+                );
+
+
+                if (rod) {
+
+                    g.add(rod);
+
+                }
+
+            });
+
+        }
+
+    }
+
+});
+
+}
+
+
+// ==========================================
+// 23. MENGHUBUNGKAN ELEMEN HTML
+// ==========================================
+
+const $ = id => document.getElementById(id);
+
+
+// ==========================================
+// 24. MENENTUKAN POSISI P,Q,R
+// ==========================================
+
+function knownPoints() {
+
+    return ["P","Q","R"].map(
+
+        k => pointOnEdge(
+
+            +$(k+"edge").value,
+
+            +$(k+"pos").value
+
+        )
+
+    );
+
+}
+
+
+function state() {
+
+    const known = knownPoints();
+
+
+    const plane = planeThrough(...known);
+
+
+    return {
+
+        known,
+
+        plane,
+
+        truth: plane
+
+            ? section(plane.n,plane.d)
+
+            : []
+
+    };
+
+}
+
+
+// ==========================================
+// 25. MEMPERBARUI PANEL KONTROL
+// ==========================================
+
+function redraw() {
+
+    if (!ui) return;
+
+
+    const {
+
+        known,
+
+        plane,
+
+        truth
+
+    } = state();
+
+
+    for (const k of ["P","Q","R","X"]) {
+
+        $(k+"out").textContent =
+
+            $(k+"pos").value + "%";
+
+    }
+
+
+    const valid =
+
+        !!plane && truth.length >= 3;
+
+
+
+    // Pemeriksaan mode pemisahan
+
+    if (
+
+        !valid ||
+
+        !reveal ||
+
+        (
+
+            viewMode === "split" &&
+
+            !canSplit(plane)
+
+        )
+
+    ) {
+
+        viewMode = "whole";
+
+    }
+
+
+    if (viewMode !== "split") {
+
+        gap = 0;
+
+    }
+
+
+
+    // Mengatur tombol pemisahan
+
+    $("split").disabled =
+
+        !valid ||
+
+        !reveal ||
+
+        !canSplit(plane);
+
+
+    $("isolate").disabled =
+
+        !valid || !reveal;
+
+
+    $("whole").disabled =
+
+        viewMode === "whole";
+
+
+    $("gap").disabled =
+
+        viewMode !== "split";
+
+
+    $("gap").value = gap;
+
+
+    $("gapOut").textContent =
+
+        gap + "%";
+
+
+    $("diagonal").disabled =
+
+        !valid || !reveal;
+
+
+
+    // Informasi diagonal ruang
+
+    const ds = containedDiagonals(plane)
+
+        .map(
+
+            ([i,j]) =>
+
+                "ABCDEFGH"[i]
+
+                + "ABCDEFGH"[j]
+
+        );
+
+
+
+    // Informasi kondisi pemisahan
+
+    $("splitInfo").textContent =
+
+        !valid
+
+        ? "Tentukan tiga titik yang tidak segaris."
+
+        : !reveal
+
+        ? "Tampilkan jawaban terlebih dahulu untuk mengeksplorasi pemotongan."
+
+        : !canSplit(plane)
+
+        ? "Bidang berimpit dengan sisi kubus; tidak membelah bagian dalam menjadi dua volume."
+
+        : viewMode === "split"
+
+        ? "Dua potongan dipisahkan tegak lurus bidang irisan."
+
+        : viewMode === "isolate"
+
+        ? "Hanya poligon irisan yang ditampilkan."
+
+        : "Kubus utuh. Pilih mode pemisahan jika ingin melihat kedua potongan.";
+
+
+
+    $("diagInfo").textContent =
+
+        reveal && valid && $("diagonal").checked
+
+        ? (
+
+            ds.length
+
+            ? "Diagonal ruang pada bidang: "
+
+                + ds.join(", ")
+
+            : "Tidak ada diagonal ruang kubus yang seluruhnya terletak pada bidang ini."
+
+        )
+
+        : "";
+
+
+
+    // Pemeriksaan validitas P,Q,R
+
+    $("valid").textContent = valid
+
+        ? "Tiga titik menentukan satu bidang. Susun dugaan irisanmu."
+
+        : "Tiga titik berimpit/segaris atau tidak membentuk irisan bidang. Ubah titik.";
+
+
+
+    // Menampilkan urutan konstruksi siswa
+
+    $("sequence").textContent =
+
+        guesses.length
+
+        ? guesses.map(g => g.name)
+
+            .join(" → ")
+
+            +
+
+            (
+
+                guesses.length >= 3
+
+                ? " → " + guesses[0].name
+
+                : ""
+
+            )
+
+        : "Belum ada titik yang disusun.";
+
+
+
+    $("check").disabled =
+
+        !valid || guesses.length < 3;
+
+
+    $("show").disabled = !valid;
+
+
+    $("plane").disabled = !valid;
+
+
+    $("undo").disabled = !guesses.length;
+
+
+    $("clear").disabled = !guesses.length;
+
+
+    document.querySelectorAll(
+
+        "[data-known],#add"
+
+    ).forEach(b => {
+
+        b.disabled =
+
+            !valid || guesses.length >= 8;
+
+    });
+
+
+
+    $("show").textContent = reveal
+
+        ? "Sembunyikan jawaban"
+
+        : "Tampilkan jawaban";
+
+
+
+    $("plane").textContent = preview
+
+        ? "Sembunyikan bidang"
+
+        : "Tampilkan bidang bantu";
+
+
+
+    // Informasi hasil irisan
+
+    $("answerText").textContent =
+
+        reveal && valid
+
+        ? shape(truth)
+
+            + " — "
+
+            + truth.length
+
+            + " titik sudut dan "
+
+            + truth.length
+
+            + " sisi. "
+
+            + truth.map(
+
+                (p,i) =>
+
+                    "T" + (i+1)
+
+                    + ": "
+
+                    + describe(p)
+
+            ).join(" • ")
+
+        : "";
+
+
+
+    if (model) {
+
+        model.renderLab(
+
+            known,
+
+            plane,
+
+            truth
+
+        );
+
+    }
+
+}
+
+
+// ==========================================
+// 26. MENJELASKAN LETAK TITIK POTONG
+// ==========================================
+
+function describe(p) {
+
+    const j = V.findIndex(
+
+        v => len(sub(v,p)) < 1e-7
+
+    );
+
+
+    if (j >= 0) {
+
+        return "titik " + "ABCDEFGH"[j];
+
+    }
+
+
+    for (
+
+        let i=0;
+
+        i<E.length;
+
+        i++
+
+    ) {
+
+        const [a,b] = E[i];
+
+
+        const v = sub(V[b],V[a]);
+
+
+        const t = dot(
+
+            sub(p,V[a]),
+
+            v
+
+        );
+
+
+        if (
+
+            t >= -1e-7 &&
+
+            t <= 1+1e-7 &&
+
+            len(
+
+                sub(
+
+                    p,
+
+                    add(
+
+                        V[a],
+
+                        mul(v,t)
+
+                    )
+
+                )
+
+            ) < 1e-7
+
+        ) {
+
+            return NAMES[i]
+
+                + " "
+
+                + (Math.round(t*1000)/10)
+
+                + "%";
+
+        }
+
+    }
+
+
+    return "";
+
+}
+
+
+// ==========================================
+// 27. MENGATUR KONSTRUKSI SISWA
+// ==========================================
+
+function clearFeedback() {
+
+    $("feedback").textContent = "";
+
+}
+
+
+function clearGuess() {
+
+    guesses = [];
+
+    serial = 1;
+
+    reveal = false;
+
+
+    clearFeedback();
+
+}
+
+
+function changeKnown() {
+
+    clearGuess();
+
+    preview = false;
+
+    viewMode = "whole";
+
+    gap = 0;
+
+
+    redraw();
+
+}
+
+
+function addGuess(item) {
+
+    if (
+
+        guesses.length >= 8 ||
+
+        !state().plane
+
+    ) {
+
+        return;
+
+    }
+
+
+    if (
+
+        guesses.some(
+
+            g => len(sub(g.p,item.p)) < 1e-8
+
+        )
+
+    ) {
+
+        $("feedback").textContent =
+
+            "Titik itu sudah ada dalam konstruksi.";
+
+
+        return;
+
+    }
+
+
+    guesses.push(item);
+
+
+    clearFeedback();
+
+
+    reveal = false;
+
+
+    redraw();
+
+}
+
+
+// ==========================================
+// 28. MENGHUBUNGKAN TOMBOL DAN SLIDER
+// ==========================================
+
+window.addEventListener(
+
+    "DOMContentLoaded",
+
+    () => {
+
+
+        ui = {
+
+            labels: $("labels")
+
+        };
+
+
+
+        // Membuat pilihan rusuk
+
+        for (const k of ["P","Q","R","X"]) {
+
+            const select = $(k+"edge");
+
+
+            NAMES.forEach((n,i) => {
+
+                select.add(
+
+                    new Option(n,i)
+
+                );
+
+            });
+
+
+            select.value = ({
+
+                P: 0,
+
+                Q: 1,
+
+                R: 9,
+
+                X: 2
+
+            })[k];
+
+
+            $(k+"pos").value = 50;
+
+
+            select.addEventListener(
+
+                "change",
+
+                k === "X"
+
+                    ? redraw
+
+                    : changeKnown
+
+            );
+
+
+            $(k+"pos").addEventListener(
+
+                "input",
+
+                k === "X"
+
+                    ? redraw
+
+                    : changeKnown
+
+            );
+
+        }
+
+
+
+        // Tombol penambahan P,Q,R
+
+        document.querySelectorAll(
+
+            "[data-known]"
+
+        ).forEach(b => {
+
+            b.onclick = () => {
+
+                const i = +b.dataset.known;
+
+
+                addGuess({
+
+                    p: knownPoints()[i],
+
+                    name: "PQR"[i],
+
+                    known: true
+
+                });
+
+            };
+
+        });
+
+
+
+        // Tombol penambahan titik lain
+
+        $("add").onclick = () => {
+
+            const e = +$("Xedge").value;
+
+            const t = +$("Xpos").value;
+
+            const before = guesses.length;
+
+
+            addGuess({
+
+                p: pointOnEdge(e,t),
+
+                name: "S"
+
+                    + serial
+
+                    + " ("
+
+                    + NAMES[e]
+
+                    + " "
+
+                    + t
+
+                    + "%)",
+
+                known: false
+
+            });
+
+
+            if (guesses.length > before) {
+
+                serial++;
+
+            }
+
+        };
+
+
+
+        // Tombol batalkan titik terakhir
+
+        $("undo").onclick = () => {
+
+            guesses.pop();
+
+            clearFeedback();
+
+            reveal = false;
+
+            redraw();
+
+        };
+
+
+
+        // Tombol hapus konstruksi
+
+        $("clear").onclick = () => {
+
+            clearGuess();
+
+            redraw();
+
+        };
+
+
+
+        // Tombol periksa konstruksi
+
+        $("check").onclick = () => {
+
+            $("feedback").textContent =
+
+                checkConstruction(
+
+                    guesses.map(g => g.p),
+
+                    state().truth
+
+                );
+
+        };
+
+
+
+        // Tombol tampilkan jawaban
+
+        $("show").onclick = () => {
+
+            reveal = !reveal;
+
+            redraw();
+
+        };
+
+
+
+        // Tombol tampilkan bidang bantu
+
+        $("plane").onclick = () => {
+
+            preview = !preview;
+
+            redraw();
+
+        };
+
+
+
+        $("labels").onchange = redraw;
+
+
+
+        // ==================================
+        // 29. TOMBOL PISAHKAN BANGUN RUANG
+        // ==================================
+
+        $("split").onclick = () => {
+
+            if (
+
+                !reveal ||
+
+                !canSplit(state().plane)
+
+            ) {
+
+                return;
+
+            }
+
+
+            viewMode = "split";
+
+
+            if (gap === 0) {
+
+                gap = 45;
+
+            }
+
+
+            redraw();
+
+        };
+
+
+
+        // ==================================
+        // 30. TOMBOL SATUKAN KEMBALI
+        // ==================================
+
+        $("whole").onclick = () => {
+
+            viewMode = "whole";
+
+            redraw();
+
+        };
+
+
+
+        // ==================================
+        // 31. TOMBOL ISOLASI HASIL IRISAN
+        // ==================================
+
+        $("isolate").onclick = () => {
+
+            if (!reveal) return;
+
+
+            viewMode = "isolate";
+
+            redraw();
+
+        };
+
+
+
+        // ==================================
+        // 32. SLIDER JARAK PEMISAHAN
+        // ==================================
+
+        $("gap").oninput = () => {
+
+            gap = +$("gap").value;
+
+
+            if (gap === 0) {
+
+                viewMode = "whole";
+
+                redraw();
+
+                return;
+
+            }
+
+
+            $("gapOut").textContent =
+
+                gap + "%";
+
+
+            if (model) {
+
+                model.movePieces(
+
+                    state().plane
+
+                );
+
+            }
+
+        };
+
+
+
+        // ==================================
+        // 33. TAMPILKAN DIAGONAL RUANG
+        // ==================================
+
+        $("diagonal").onchange = redraw;
+
+
+
+        // ==================================
+        // 34. TOMBOL ATUR ULANG
+        // ==================================
+
+        $("reset").onclick = () => {
+
+            for (const [k,e] of [
+
+                ["P",0],
+
+                ["Q",1],
+
+                ["R",9],
+
+                ["X",2]
+
+            ]) {
+
+                $(k+"edge").value = e;
+
+                $(k+"pos").value = 50;
+
+            }
+
+
+            ui.labels.checked = true;
+
+
+            $("diagonal").checked = false;
+
+
+            changeKnown();
+
+        };
+
+
+
+        // ==================================
+        // 35. PENDETEKSIAN MARKER HIRO
+        // ==================================
+
+        $("hiro").addEventListener(
+
+            "markerFound",
+
+            () => {
+
+                $("status").textContent =
+
+                    "Marker terdeteksi. Miringkan marker untuk mengamati kubus.";
+
+            }
+
+        );
+
+
+        $("hiro").addEventListener(
+
+            "markerLost",
+
+            () => {
+
+                $("status").textContent =
+
+                    "Marker belum terlihat. Arahkan kamera ke HIRO.";
+
+            }
+
+        );
+
+
+
+        // Memeriksa kondisi kamera
+
+        window.addEventListener(
+
+            "camera-error",
+
+            () => {
+
+                $("status").textContent =
+
+                    "Kamera gagal dibuka. Periksa izin kamera.";
+
+            }
+
+        );
+
+
+
+        // Memeriksa library AR
+
+        if (
+
+            !window.AFRAME ||
+
+            !(
+
+                AFRAME.components.arjs ||
+
+                AFRAME.systems.arjs
+
+            )
+
+        ) {
+
+            $("status").textContent =
+
+                "Library AR belum dimuat. Periksa koneksi internet.";
+
+        }
+
+
+        else if (!window.isSecureContext) {
+
+            $("status").textContent =
+
+                "Gunakan localhost atau HTTPS untuk akses kamera.";
+
+        }
+
+
+        redraw();
+
+    }
+
+);
+
+</script>
+
+</head>
+
+
+<!-- =========================================
+     HTML - TAMPILAN PROGRAM AR
+     ========================================= -->
+
+<body>
+
+
+<!-- =========================================
+     36. LINGKUNGAN AUGMENTED REALITY
+     ========================================= -->
+
+<a-scene
+
+    embedded
+
+    vr-mode-ui="enabled: false"
+
+    renderer="alpha: true; antialias: true"
+
+    arjs="sourceType: webcam;
+          debugUIEnabled: false;
+          detectionMode: mono;">
+
+
+    <a-marker
+
+        id="hiro"
+
+        preset="hiro"
+
+        emitevents="true"
+
+        smooth="true"
+
+        smoothCount="5"
+
+        smoothTolerance="0.01"
+
+        smoothThreshold="2">
+
+
+        <a-entity cube-construction>
+
+        </a-entity>
+
+
+    </a-marker>
+
+
+    <a-entity camera>
+
+    </a-entity>
+
+
+</a-scene>
+
+
+<!-- =========================================
+     37. JUDUL DAN STATUS PROGRAM
+     ========================================= -->
+
+<header>
+
+    <h1>
+
+        AR Irisan Kubus • Chamila 3.1
+
+    </h1>
+
+
+    <p
+
+        id="status"
+
+        class="small"
+
+        role="status">
+
+        Izinkan kamera, arahkan ke marker HIRO.
+
+    </p>
+
+
+    <div class="legend">
+
+
+        <span style="color:#1675d1">
+
+            ● Kubus
+
+        </span>
+
+
+        <span style="color:#9a4100">
+
+            ● P, Q, R / bidang bantu
+
+        </span>
+
+
+        <span style="color:#a01991">
+
+            ● Konstruksi siswa
+
+        </span>
+
+
+        <span style="color:#00745e">
+
+            ● Jawaban
+
+        </span>
+
+
+    </div>
+
+</header>
+
+
+<!-- =========================================
+     38. PANEL KONTROL INTERAKTIF
+     ========================================= -->
+
+<section id="panel">
+
+<details open>
+
+
+<summary>
+
+    Kontrol konstruksi irisan
+
+</summary>
+
+
+<!-- =========================================
+     BAGIAN 1 - MENENTUKAN P,Q,R
+     ========================================= -->
+
+<fieldset>
+
+<legend>
+
+    1. Tentukan titik P, Q, R
+
+</legend>
+
+
+<p class="small">
+
+    0% = awal nama rusuk;
+
+    100% = akhir nama rusuk;
+
+    50% = titik tengah.
+
+</p>
+
+
+<div class="point">
+
+    <b>P</b>
+
+    <select
+
+        id="Pedge"
+
+        aria-label="Rusuk P">
+
+    </select>
+
+
+    <input
+
+        id="Ppos"
+
+        aria-label="Posisi P"
+
+        type="range"
+
+        min="0"
+
+        max="100"
+
+        step="1">
+
+
+    <output id="Pout">
+
+    </output>
+
+</div>
+
+
+<div class="point">
+
+    <b>Q</b>
+
+    <select
+
+        id="Qedge"
+
+        aria-label="Rusuk Q">
+
+    </select>
+
+
+    <input
+
+        id="Qpos"
+
+        aria-label="Posisi Q"
+
+        type="range"
+
+        min="0"
+
+        max="100"
+
+        step="1">
+
+
+    <output id="Qout">
+
+    </output>
+
+</div>
+
+
+<div class="point">
+
+    <b>R</b>
+
+    <select
+
+        id="Redge"
+
+        aria-label="Rusuk R">
+
+    </select>
+
+
+    <input
+
+        id="Rpos"
+
+        aria-label="Posisi R"
+
+        type="range"
+
+        min="0"
+
+        max="100"
+
+        step="1">
+
+
+    <output id="Rout">
+
+    </output>
+
+</div>
+
+
+<p id="valid" aria-live="polite">
+
+</p>
+
+
+<label class="toggle">
+
+    <input
+
+        id="labels"
+
+        type="checkbox"
+
+        checked>
+
+    Tampilkan label A–H
+
+</label>
+
+
+<button id="plane">
+
+    Tampilkan bidang bantu
+
+</button>
+
+
+</fieldset>
+
+
+<!-- =========================================
+     BAGIAN 2 - KONSTRUKSI IRISAN SISWA
+     ========================================= -->
+
+<fieldset>
+
+<legend>
+
+    2. Susun titik sudut irisan
+
+</legend>
+
+
+<p class="small">
+
+    Tambahkan P, Q, R jika merupakan titik sudut
+    irisan.
+
+    Tambahkan titik lain pada rusuk jika diperlukan.
+
+    Urutkan mengikuti keliling irisan.
+
+</p>
+
+
+<div class="buttons">
+
+    <button data-known="0">
+
+        + P
+
+    </button>
+
+
+    <button data-known="1">
+
+        + Q
+
+    </button>
+
+
+    <button data-known="2">
+
+        + R
+
+    </button>
+
+</div>
+
+
+<div class="point">
+
+    <b>S</b>
+
+
+    <select
+
+        id="Xedge"
+
+        aria-label="Rusuk titik tambahan">
+
+    </select>
+
+
+    <input
+
+        id="Xpos"
+
+        aria-label="Posisi titik tambahan"
+
+        type="range"
+
+        min="0"
+
+        max="100"
+
+        step="1">
+
+
+    <output id="Xout">
+
+    </output>
+
+</div>
+
+
+<button id="add">
+
+    + Tambah titik lain
+
+</button>
+
+
+<p
+
+    id="sequence"
+
+    aria-live="polite">
+
+</p>
+
+
+<div class="buttons">
+
+    <button id="undo">
+
+        Batalkan titik terakhir
+
+    </button>
+
+
+    <button id="clear">
+
+        Hapus konstruksi
+
+    </button>
+
+</div>
+
+</fieldset>
+
+
+<!-- =========================================
+     BAGIAN 3 - MEMERIKSA STRATEGI SISWA
+     ========================================= -->
+
+<fieldset>
+
+<legend>
+
+    3. Periksa strategi
+
+</legend>
+
+
+<div class="buttons">
+
+    <button
+
+        class="primary"
+
+        id="check">
+
+        Periksa konstruksi
+
+    </button>
+
+
+    <button id="show">
+
+        Tampilkan jawaban
+
+    </button>
+
+</div>
+
+
+<p
+
+    id="feedback"
+
+    aria-live="polite">
+
+</p>
+
+
+<p
+
+    id="answerText"
+
+    aria-live="polite">
+
+</p>
+
+
+<p class="small">
+
+    Catat strategi dan alasan pada LKPD
+    sebelum membuka jawaban.
+
+    Mengubah P, Q, R menghapus konstruksi
+    sebelumnya.
+
+</p>
+
+</fieldset>
+
+
+<!-- =========================================
+     BAGIAN 4 - FITUR PEMISAHAN BANGUN RUANG
+     ========================================= -->
+
+<fieldset>
+
+<legend>
+
+    4. Eksplorasi pemisahan kubus
+
+</legend>
+
+
+<p class="small">
+
+    Setelah melihat jawaban, pilih apakah kubus
+    tetap utuh, dipisahkan atau hanya ditampilkan
+    irisannya.
+
+    Konstruksi sebelumnya tidak dihapus.
+
+</p>
+
+
+<div class="buttons">
+
+
+    <button
+
+        class="primary"
+
+        id="split"
+
+        disabled>
+
+        Pisahkan bangun ruang
+
+    </button>
+
+
+    <button
+
+        id="whole"
+
+        disabled>
+
+        Satukan kembali
+
+    </button>
+
+
+</div>
+
+
+<label for="gap">
+
+    Jarak pemisahan
+
+    <output
+
+        id="gapOut"
+
+        style="float:right">
+
+        0%
+
+    </output>
+
+</label>
+
+
+<input
+
+    id="gap"
+
+    aria-label="Jarak pemisahan"
+
+    type="range"
+
+    min="0"
+
+    max="100"
+
+    step="1"
+
+    value="0"
+
+    disabled>
+
+
+<div class="buttons">
+
+    <button
+
+        id="isolate"
+
+        disabled>
+
+        Isolasi hasil irisan
+
+    </button>
+
+</div>
+
+
+<label class="toggle">
+
+    <input
+
+        type="checkbox"
+
+        id="diagonal"
+
+        disabled>
+
+    Tampilkan diagonal ruang yang terletak
+    pada bidang
+
+</label>
+
+
+<p
+
+    id="splitInfo"
+
+    class="small"
+
+    aria-live="polite">
+
+</p>
+
+
+<p
+
+    id="diagInfo"
+
+    class="small"
+
+    aria-live="polite">
+
+</p>
+
+
+<button id="reset">
+
+    Atur ulang semua
+
+</button>
+
+
+</fieldset>
+
+</details>
+
+</section>
+
+</body>
+
+</html>
